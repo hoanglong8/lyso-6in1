@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ganzhi, type CalendarSnapshot } from "@lyso/calendar-vn";
-import { castCoins, castMaiHoaNumbers, castMaiHoaTime, HEXAGRAMS, interpret, napGiap, type LineValue } from "../src";
+import { castCoins, castMaiHoaNumbers, castMaiHoaTime, HEXAGRAMS, bienHaoQuanHe, interpret, napGiap, vuongSuyOf, xungHopQue, type LineValue } from "../src";
 
 const byName = (n: string) => HEXAGRAMS.find((h) => h.name === n)!;
 
@@ -106,5 +106,126 @@ describe("Lập quẻ", () => {
     expect(count[6]! / n).toBeCloseTo(0.125, 1);
     expect(count[7]! / n).toBeCloseTo(0.375, 1);
     expect(castCoins().values).toHaveLength(6);
+  });
+});
+
+describe("Vượng suy, nhật nguyệt, biến hào, cục, lục xung/lục hợp (Bốc dịch)", () => {
+  it("vượng tướng hưu tù tử theo mùa", () => {
+    // 0 Mộc 1 Hỏa 2 Thổ 3 Kim 4 Thủy
+    expect([0, 1, 4, 3, 2].map((x) => vuongSuyOf(x, 0))).toEqual(["vượng", "tướng", "hưu", "tù", "tử"]); // mùa Mộc
+    expect([2, 3, 1, 0, 4].map((x) => vuongSuyOf(x, 2))).toEqual(["vượng", "tướng", "hưu", "tù", "tử"]); // tháng Thổ
+    expect([4, 0, 3, 2, 1].map((x) => vuongSuyOf(x, 4))).toEqual(["vượng", "tướng", "hưu", "tù", "tử"]); // mùa Thủy
+  });
+
+  it("đúng 10 quẻ lục xung và 8 quẻ lục hợp", () => {
+    const xungHop = (h: (typeof HEXAGRAMS)[number]) => xungHopQue(napGiap(h).map((l) => l.chi));
+    const xung = HEXAGRAMS.filter((h) => xungHop(h) === "lục xung").map((h) => h.name).sort();
+    const hop = HEXAGRAMS.filter((h) => xungHop(h) === "lục hợp").map((h) => h.name).sort();
+    expect(xung).toEqual(["Càn", "Cấn", "Chấn", "Khảm", "Khôn", "Ly", "Tốn", "Đoài", "Đại Tráng", "Vô Vọng"].sort());
+    expect(hop).toEqual(["Bĩ", "Thái", "Tiết", "Khốn", "Bí", "Lữ", "Dự", "Phục"].sort());
+  });
+
+  const NGAY = ganzhi(6, 10); // Canh Tuất
+  const THANG = ganzhi(8, 2); // Nhâm Dần (nguyệt kiến Dần, Mộc vượng)
+
+  it("không truyền tháng/ngày thì không có trạng thái thời gian", () => {
+    const r = interpret({ method: "xu", note: "", values: [7, 8, 8, 7, 8, 8] as LineValue[] });
+    expect(r.lines.every((l) => l.tg === undefined)).toBe(true);
+  });
+
+  it("nguyệt phá, lâm nguyệt, vượng suy theo nguyệt kiến", () => {
+    const r = interpret({ method: "xu", note: "", values: [7, 7, 7, 7, 7, 7] as LineValue[] }, NGAY, THANG); // Càn: Tý Dần Thìn Ngọ Thân Tuất
+    const byChi = (c: number) => r.lines.find((l) => l.chi === c)!;
+    expect(byChi(8).tg!.nguyetPha).toBe(true); // Thân xung Dần
+    expect(byChi(8).tg!.luc).toBe("phá");
+    expect(byChi(2).tg!.lamNguyet).toBe(true);
+    expect(byChi(2).tg!.vuongSuy).toBe("vượng");
+    expect(byChi(6).tg!.vuongSuy).toBe("tướng"); // Ngọ Hỏa, mùa Mộc
+    expect(byChi(10).tg!.lamNhat).toBe(true); // Tuất lâm ngày Tuất
+    expect(byChi(4).tg!.nhatXung).toBe(true); // Thìn xung Tuất
+  });
+
+  it("ám động chỉ xảy ra với hào tĩnh, có gốc, bị nhật xung; hào suy bị xung là nhật phá", () => {
+    for (let d = 0; d < 60; d += 7)
+      for (let m = 0; m < 12; m++) {
+        const r = interpret({ method: "xu", note: "", values: [7, 8, 7, 8, 7, 8] as LineValue[] }, ganzhi(d % 10, d % 12), ganzhi(m % 10, m));
+        for (const l of r.lines) {
+          const t = l.tg!;
+          if (t.amDong) expect(t.nhatXung && !l.moving && t.diem >= 1 && !t.nguyetPha).toBe(true);
+          if (t.nhatPha) expect(t.nhatXung && !l.moving).toBe(true);
+          expect(t.amDong && t.nhatPha).toBe(false);
+        }
+      }
+  });
+
+  it("Dần hóa Mão là tấn thần (Chấn biến Quy Muội, hào 2)", () => {
+    const r = interpret({ method: "xu", note: "", values: [7, 6, 8, 7, 8, 8] as LineValue[] }, NGAY, THANG);
+    expect(r.main.name).toBe("Chấn");
+    expect(r.changed!.name).toBe("Quy Muội");
+    const l = r.lines[1]!;
+    expect(l.chi).toBe(2);
+    expect(l.bien!.chi).toBe(3);
+    expect(l.bienHao).toMatchObject({ tan: true, thoai: false, tyHoa: true, phanNgam: false });
+  });
+
+  it("tấn thần, thoái thần, hóa mộ, hóa tuyệt, phản ngâm, hồi đầu khắc theo bảng cổ", () => {
+    // chỉ số chi: Tý0 Sửu1 Dần2 Mão3 Thìn4 Tỵ5 Ngọ6 Mùi7 Thân8 Dậu9 Tuất10 Hợi11
+    const tan: [number, number][] = [[11, 0], [2, 3], [5, 6], [8, 9], [1, 4], [4, 7], [7, 10], [10, 1]];
+    for (const [o, b] of tan) {
+      expect(bienHaoQuanHe(o, b).tan, `${o}->${b}`).toBe(true);
+      expect(bienHaoQuanHe(b, o).thoai, `${b}->${o}`).toBe(true);
+    }
+    expect(bienHaoQuanHe(3, 8)).toMatchObject({ hoiDauKhac: true, tan: false }); // Mão Mộc hóa Thân Kim
+    expect(bienHaoQuanHe(2, 8)).toMatchObject({ hoiDauKhac: true, hoaTuyet: true, phanNgam: true }); // Dần hóa Thân
+    expect(bienHaoQuanHe(3, 7).hoaMo).toBe(true); // Mộc mộ tại Mùi
+    expect(bienHaoQuanHe(6, 10).hoaMo).toBe(true); // Hỏa mộ tại Tuất
+    expect(bienHaoQuanHe(6, 11).hoaTuyet).toBe(true); // Hỏa tuyệt tại Hợi
+    expect(bienHaoQuanHe(8, 1).hoaMo).toBe(true); // Kim mộ tại Sửu
+    expect(bienHaoQuanHe(0, 4).hoaMo).toBe(true); // Thủy mộ tại Thìn
+    expect(bienHaoQuanHe(4, 5).hoaTuyet).toBe(true); // Thổ tuyệt tại Tỵ (thủy thổ đồng cung)
+    expect(bienHaoQuanHe(2, 11)).toMatchObject({ hoiDauSinh: true, hoaHop: true }); // Dần hóa Hợi: Thủy sinh Mộc, lục hợp
+    expect(bienHaoQuanHe(2, 3, [3, 4], 8)).toMatchObject({ hoaKhong: true, hoaPha: false });
+    expect(bienHaoQuanHe(2, 2)).toMatchObject({ phucNgam: true, tyHoa: true });
+  });
+
+  it("biến hào luôn nhất quán: tấn/thoái loại trừ nhau, phản ngâm = xung", () => {
+    for (let t = 0; t < 400; t++) {
+      const r = interpret(castCoins(), ganzhi(t % 10, t % 12), ganzhi((t * 3) % 10, (t * 5) % 12));
+      for (const l of r.lines) {
+        if (!l.bienHao) continue;
+        const b = l.bienHao;
+        expect(b.tan && b.thoai).toBe(false);
+        expect(b.hoiDauSinh && b.hoiDauKhac).toBe(false);
+        expect(b.phanNgam).toBe((l.chi - l.bien!.chi + 12) % 12 === 6);
+        expect(b.phucNgam).toBe(l.chi === l.bien!.chi);
+      }
+    }
+  });
+
+  it("tam hợp cục chỉ xuất hiện khi đủ ba chi, ít nhất hai từ hào động/biến", () => {
+    let found = 0;
+    for (let t = 0; t < 3000; t++) {
+      const r = interpret(castCoins(), ganzhi(t % 10, t % 12), ganzhi((t * 7) % 10, (t * 5) % 12));
+      const dong = new Set(r.lines.flatMap((l) => (l.moving && l.bien ? [l.chi, l.bien.chi] : [])));
+      for (const c of r.cuc) {
+        found++;
+        expect(c.chi.length).toBe(3);
+        expect(c.chi.filter((x) => dong.has(x)).length).toBeGreaterThanOrEqual(2);
+        for (const n of c.nhoNhatNguyet) expect([r.day!.chi, r.month!.chi]).toContain(n);
+      }
+    }
+    expect(found).toBeGreaterThan(0);
+  });
+
+  it("Mai Hoa nâng cao: hỗ quái, biến quái, đếm sinh/khắc Thể, ứng kỳ", () => {
+    const r = interpret(castMaiHoaNumbers(3, 5, 2), NGAY, THANG);
+    const mh = r.maiHoa!;
+    expect(mh.ho.ha.name).toBe(r.mutual.lower.name);
+    expect(mh.ho.thuong.name).toBe(r.mutual.upper.name);
+    const m = r.movingLines[0]!;
+    expect(mh.bien.quai.name).toBe(m <= 3 ? r.changed!.lower.name : r.changed!.upper.name);
+    expect(mh.sinhThe + mh.khacThe).toBeLessThanOrEqual(4);
+    expect(mh.theVuongSuy).not.toBeNull();
+    if (mh.ungKy) expect(mh.ungKy.so).toBeGreaterThanOrEqual(1);
   });
 });

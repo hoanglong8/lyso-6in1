@@ -93,8 +93,8 @@ describe("Luận cơ bản", () => {
   it("Kinh dịch: 64 quẻ đủ dữ liệu; gieo xu và Mai Hoa, mọi loại việc", () => {
     expect(QUE).toHaveLength(64);
     for (const s of snaps.slice(0, 20)) {
-      for (const viec of Object.keys(DUNG_THAN) as (keyof typeof DUNG_THAN)[]) ok(luanKinhDich(interpret(castCoins(r), s.ganzhi.day), viec));
-      ok(luanKinhDich(interpret(castMaiHoaTime(s), s.ganzhi.day)));
+      for (const viec of Object.keys(DUNG_THAN) as (keyof typeof DUNG_THAN)[]) ok(luanKinhDich(interpret(castCoins(r), s.ganzhi.day, s.ganzhi.monthBazi), viec));
+      ok(luanKinhDich(interpret(castMaiHoaTime(s), s.ganzhi.day, s.ganzhi.monthBazi)));
     }
   });
   it("Lục Nhâm, Kỳ môn, Thái ất", () => {
@@ -163,5 +163,24 @@ describe("giờ sinh phạm trong luận Tử vi", () => {
     expect(m).toBeDefined();
     expect(m!.items.length).toBeGreaterThan(1);
     expect(out.nguon.some((n) => n.includes("giờ sinh phạm"))).toBe(true);
+describe("384 hào", () => {
+  it("đủ 64 quẻ × 6 hào, lời hào và ý nghĩa không rỗng, tone hợp lệ", async () => {
+    const { HAO } = await import("../src/kinhdich-hao");
+    expect(HAO.length).toBe(64);
+    const tones = new Set(["tot", "trung", "xau"]);
+    for (const q of HAO) {
+      expect(q.length).toBe(6);
+      for (const h of q) {
+        expect(h.tu.length).toBeGreaterThan(3);
+        expect(h.y.length).toBeGreaterThan(10);
+        expect(tones.has(h.tone)).toBe(true);
+      }
+    }
+  });
+  it("hào động nêu lời hào của quẻ chủ", () => {
+    const r = interpret({ method: "xu", note: "", values: [7, 7, 7, 7, 7, 9] as never }, null, null);
+    const out = luanKinhDich(r);
+    const hao = out.phan.find((p) => p.title === "Hào động")!;
+    expect(hao.items[0]!.text).toContain("Kháng long hữu hối");
   });
 });

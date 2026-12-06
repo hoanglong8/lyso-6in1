@@ -7,7 +7,7 @@
  */
 import { CAN, CHI, type CalendarSnapshot, type GanZhi } from "@lyso/calendar-vn";
 
-export const ENGINE_VERSION = "engine-kinhdich@0.1.0";
+export const ENGINE_VERSION = "engine-kinhdich@0.2.0";
 
 const mod = (a: number, n: number) => ((a % n) + n) % n;
 
@@ -248,6 +248,114 @@ export function castMaiHoaNumbers(a: number, b: number, hourChi?: number): CastI
   );
 }
 
+// ——— Vượng suy, nhật nguyệt, biến hào, cục (Bốc dịch / Tăng San Bốc Dịch) ———
+
+export type VuongSuy = "vượng" | "tướng" | "hưu" | "tù" | "tử";
+const VUONG_SUY: VuongSuy[] = ["vượng", "tướng", "hưu", "tù", "tử"];
+const sinhEl = (a: number) => mod(a + 1, 5);
+const xung = (a: number, b: number) => mod(a - b, 12) === 6;
+/** Lục hợp: Tý–Sửu, Dần–Hợi, Mão–Tuất, Thìn–Dậu, Tỵ–Thân, Ngọ–Mùi */
+const hopChi = (a: number, b: number) => mod(a + b, 12) === 1 && a !== b;
+const elOf = (chi: number) => CHI_EL[chi] as number;
+
+/** Vượng/tướng/hưu/tù/tử của hành `x` trong tháng có nguyệt kiến hành `m` (tứ quý tháng Thổ vượng) */
+export function vuongSuyOf(x: number, m: number): VuongSuy {
+  if (x === m) return "vượng";
+  if (x === sinhEl(m)) return "tướng";
+  if (sinhEl(x) === m) return "hưu";
+  if (khac(x, m)) return "tù";
+  return "tử";
+}
+
+/** Mộ và Tuyệt của một hành (thủy thổ đồng cung, theo Tăng San Bốc Dịch) */
+const MO_CHI = [7, 10, 4, 1, 4];
+const TUYET_CHI = [8, 11, 5, 2, 5];
+
+/** Trạng thái của hào theo tháng (nguyệt kiến) và ngày (nhật thần) */
+export interface HaoThoiGian {
+  /** Vượng suy theo nguyệt kiến */
+  vuongSuy: VuongSuy;
+  lamNguyet: boolean;
+  lamNhat: boolean;
+  /** Nguyệt phá: xung nguyệt kiến */
+  nguyetPha: boolean;
+  nhatXung: boolean;
+  nhatHop: boolean;
+  nguyetHop: boolean;
+  nhatSinh: boolean;
+  nhatKhac: boolean;
+  nguyetSinh: boolean;
+  nguyetKhac: boolean;
+  /** Hào tĩnh có gốc bị nhật xung: ám động */
+  amDong: boolean;
+  /** Hào tĩnh suy bị nhật xung: nhật phá */
+  nhatPha: boolean;
+  /** Điểm cộng dồn các yếu tố trên (không phải con số cổ truyền, chỉ để xếp mạnh/yếu) */
+  diem: number;
+  luc: "mạnh" | "vừa" | "yếu" | "phá";
+}
+
+/** Quan hệ của hào động với hào biến */
+export interface BienHao {
+  tan: boolean;
+  thoai: boolean;
+  hoiDauSinh: boolean;
+  hoiDauKhac: boolean;
+  tyHoa: boolean;
+  hoaMo: boolean;
+  hoaTuyet: boolean;
+  hoaKhong: boolean;
+  hoaPha: boolean;
+  /** Hóa hợp / hóa xung (phản ngâm hào) / giữ nguyên chi (phục ngâm hào) */
+  hoaHop: boolean;
+  phanNgam: boolean;
+  phucNgam: boolean;
+}
+
+const TAN: Record<number, number> = { 11: 0, 2: 3, 5: 6, 8: 9, 1: 4, 4: 7, 7: 10, 10: 1 };
+const THOAI: Record<number, number> = { 0: 11, 3: 2, 6: 5, 9: 8, 4: 1, 7: 4, 10: 7, 1: 10 };
+
+/** Quan hệ hào động (chi `o`) với hào biến (chi `b`): tấn/thoái, hồi đầu sinh/khắc, hóa mộ/tuyệt/không/phá, hợp, phản ngâm */
+export function bienHaoQuanHe(o: number, b: number, khong: number[] | null = null, nguyetChi: number | null = null): BienHao {
+  const oe = elOf(o);
+  const be = elOf(b);
+  return {
+    tan: TAN[o] === b,
+    thoai: THOAI[o] === b,
+    hoiDauSinh: sinhEl(be) === oe,
+    hoiDauKhac: khac(be, oe),
+    tyHoa: be === oe,
+    hoaMo: b === MO_CHI[oe],
+    hoaTuyet: b === TUYET_CHI[oe],
+    hoaKhong: khong ? khong.includes(b) : false,
+    hoaPha: nguyetChi !== null ? xung(b, nguyetChi) : false,
+    hoaHop: hopChi(o, b),
+    phanNgam: xung(o, b),
+    phucNgam: o === b,
+  };
+}
+
+export interface Cuc {
+  hanh: string;
+  chi: number[];
+  /** Chi do nhật/nguyệt góp vào để đủ cục */
+  nhoNhatNguyet: number[];
+}
+const TAM_HOP: [string, number[]][] = [
+  ["Thủy", [8, 0, 4]],
+  ["Mộc", [11, 3, 7]],
+  ["Hỏa", [2, 6, 10]],
+  ["Kim", [5, 9, 1]],
+];
+
+/** Quẻ lục xung (ba cặp hào 1–4, 2–5, 3–6 đều xung) hoặc lục hợp */
+export function xungHopQue(chis: number[]): "lục xung" | "lục hợp" | null {
+  const ok = (f: (a: number, b: number) => boolean) => [0, 1, 2].every((i) => f(chis[i] as number, chis[i + 3] as number));
+  if (ok(xung)) return "lục xung";
+  if (ok(hopChi)) return "lục hợp";
+  return null;
+}
+
 // ——— Kết quả ———
 
 export interface HaoLine extends NapGiapLine {
@@ -262,6 +370,10 @@ export interface HaoLine extends NapGiapLine {
   bien?: NapGiapLine;
   /** Phục thần: lục thân thiếu trong quẻ chủ, lấy từ quẻ thuần của cung */
   phucThan?: NapGiapLine;
+  /** Vượng suy theo tháng, nhật nguyệt (cần truyền tháng và ngày) */
+  tg?: HaoThoiGian;
+  /** Quan hệ hào động với hào biến */
+  bienHao?: BienHao;
 }
 
 export interface Reading {
@@ -274,8 +386,31 @@ export interface Reading {
   lines: HaoLine[];
   day: GanZhi | null;
   tuanKhong: [number, number] | null;
+  /** Tháng (trụ tháng theo tiết) */
+  month: GanZhi | null;
   /** Mai Hoa: thể – dụng */
-  maiHoa?: { the: Trigram; dung: Trigram; relation: string };
+  maiHoa?: MaiHoaInfo;
+  /** Quẻ chủ/quẻ biến lục xung hoặc lục hợp */
+  xungHop: { chu: "lục xung" | "lục hợp" | null; bien: "lục xung" | "lục hợp" | null };
+  /** Tam hợp cục tạo bởi hào động, hào biến cùng nhật nguyệt */
+  cuc: Cuc[];
+}
+
+export interface MaiHoaInfo {
+  the: Trigram;
+  dung: Trigram;
+  relation: string;
+  /** Hỗ quái: hạ (hào 2–4) và thượng (hào 3–5) */
+  ho: { ha: Trigram; thuong: Trigram; haRel: string; thuongRel: string };
+  /** Biến quái: quái dụng sau khi hào động đổi */
+  bien: { quai: Trigram; rel: string };
+  /** Vượng suy của Thể theo tháng */
+  theVuongSuy: VuongSuy | null;
+  /** Đếm các quái sinh Thể (cát) và khắc Thể (hung) trong dụng, hỗ, biến */
+  sinhThe: number;
+  khacThe: number;
+  /** Số tiên thiên của quái sinh/khắc Thể, dùng để suy ứng kỳ */
+  ungKy: { so: number; quai: string; cat: boolean } | null;
 }
 
 export function tuanKhongOf(g: GanZhi): [number, number] {
@@ -291,7 +426,7 @@ const RELATION = (the: number, dung: number) => {
   return "Dụng khắc Thể (hung)";
 };
 
-export function interpret(cast: CastInput, day: GanZhi | null = null): Reading {
+export function interpret(cast: CastInput, day: GanZhi | null = null, month: GanZhi | null = null): Reading {
   const yang = cast.values.map((v) => (v === 7 || v === 9 ? 1 : 0));
   const moving = cast.values.map((v) => v === 6 || v === 9);
   const main = hexagramOf(yang);
@@ -304,6 +439,47 @@ export function interpret(cast: CastInput, day: GanZhi | null = null): Reading {
   const present = new Set(ng.map((l) => l.lucThan));
   const kv = day ? tuanKhongOf(day) : null;
 
+  const tgOf = (chi: number, moving: boolean): HaoThoiGian | undefined => {
+    if (!day || !month) return undefined;
+    const e = elOf(chi);
+    const me = elOf(month.chi);
+    const de = elOf(day.chi);
+    const vs = vuongSuyOf(e, me);
+    const t = {
+      vuongSuy: vs,
+      lamNguyet: chi === month.chi,
+      lamNhat: chi === day.chi,
+      nguyetPha: xung(chi, month.chi),
+      nhatXung: xung(chi, day.chi),
+      nhatHop: hopChi(chi, day.chi),
+      nguyetHop: hopChi(chi, month.chi),
+      nhatSinh: sinhEl(de) === e && chi !== day.chi,
+      nhatKhac: khac(de, e),
+      nguyetSinh: sinhEl(me) === e && chi !== month.chi,
+      nguyetKhac: khac(me, e),
+      amDong: false,
+      nhatPha: false,
+      diem: 0,
+      luc: "vừa" as HaoThoiGian["luc"],
+    };
+    let d = { vượng: 2, tướng: 1, hưu: -1, tù: -1, tử: -2 }[vs];
+    if (t.lamNhat) d += 2;
+    if (t.lamNguyet) d += 1;
+    if (t.nhatSinh) d += 1;
+    if (t.nhatKhac) d -= 1;
+    if (t.nguyetSinh) d += 1;
+    if (t.nguyetKhac) d -= 1;
+    if (t.nguyetPha) d -= 3;
+    t.diem = d;
+    if (!moving && t.nhatXung) {
+      if (d >= 1 && !t.nguyetPha) t.amDong = true;
+      else t.nhatPha = true;
+    }
+    t.luc = t.nguyetPha ? "phá" : d >= 2 ? "mạnh" : d <= -1 ? "yếu" : "vừa";
+    return t;
+  };
+  const bienOf = (orig: NapGiapLine, b: NapGiapLine): BienHao => bienHaoQuanHe(orig.chi, b.chi, kv, month ? month.chi : null);
+
   const lines: HaoLine[] = ng.map((l, i) => ({
     ...l,
     value: cast.values[i] as LineValue,
@@ -313,9 +489,23 @@ export function interpret(cast: CastInput, day: GanZhi | null = null): Reading {
     ung: main.ung === i + 1,
     lucThu: day ? (LUC_THU[mod((LUC_THU_START[day.can] as number) + i, 6)] as string) : null,
     tuanKhong: kv ? kv.includes(l.chi) : false,
-    ...(moving[i] && ngChanged ? { bien: ngChanged[i] } : {}),
+    ...(moving[i] && ngChanged ? { bien: ngChanged[i], bienHao: bienOf(l, ngChanged[i] as NapGiapLine) } : {}),
     ...(!present.has((pure[i] as NapGiapLine).lucThan) ? { phucThan: pure[i] } : {}),
+    ...(tgOf(l.chi, moving[i] as boolean) ? { tg: tgOf(l.chi, moving[i] as boolean) } : {}),
   }));
+
+  // Tam hợp cục: chi của hào động + hào biến, nhật nguyệt góp thêm
+  const dong = lines.flatMap((l) => (l.moving && l.bien ? [l.chi, l.bien.chi] : []));
+  const cuc: Cuc[] = [];
+  if (dong.length >= 2) {
+    const pool = new Set(dong);
+    for (const [hanh, chis] of TAM_HOP) {
+      const own = chis.filter((c) => pool.has(c));
+      const nho = chis.filter((c) => !pool.has(c) && (day?.chi === c || month?.chi === c));
+      if (own.length >= 2 && own.length + nho.length === 3) cuc.push({ hanh, chi: chis, nhoNhatNguyet: nho });
+    }
+  }
+  const chiOf = (hx: Hexagram) => napGiap(hx).map((l) => l.chi);
 
   const reading: Reading = {
     engineVersion: ENGINE_VERSION,
@@ -326,13 +516,35 @@ export function interpret(cast: CastInput, day: GanZhi | null = null): Reading {
     movingLines: moving.flatMap((m, i) => (m ? [i + 1] : [])),
     lines,
     day,
+    month,
     tuanKhong: kv,
+    xungHop: { chu: xungHopQue(chiOf(main)), bien: changed ? xungHopQue(chiOf(changed)) : null },
+    cuc,
   };
   if (cast.method !== "xu" && reading.movingLines.length === 1) {
     const m = reading.movingLines[0] as number;
     const dung = m <= 3 ? main.lower : main.upper;
     const the = m <= 3 ? main.upper : main.lower;
-    reading.maiHoa = { the, dung, relation: RELATION(the.element, dung.element) };
+    const rel = (t: Trigram) => RELATION(the.element, t.element);
+    const hoHa = trigramOf([yang[1]!, yang[2]!, yang[3]!]);
+    const hoThuong = trigramOf([yang[2]!, yang[3]!, yang[4]!]);
+    const chgLines = changed as Hexagram;
+    const bienQuai = m <= 3 ? chgLines.lower : chgLines.upper;
+    const others = [dung, hoHa, hoThuong, bienQuai];
+    const sinhThe = others.filter((t) => mod(t.element + 1, 5) === the.element).length;
+    const khacThe = others.filter((t) => khac(t.element, the.element)).length;
+    const picked = khacThe > sinhThe ? others.find((t) => khac(t.element, the.element)) : others.find((t) => mod(t.element + 1, 5) === the.element);
+    reading.maiHoa = {
+      the,
+      dung,
+      relation: RELATION(the.element, dung.element),
+      ho: { ha: hoHa, thuong: hoThuong, haRel: rel(hoHa), thuongRel: rel(hoThuong) },
+      bien: { quai: bienQuai, rel: rel(bienQuai) },
+      theVuongSuy: month ? vuongSuyOf(the.element, elOf(month.chi)) : null,
+      sinhThe,
+      khacThe,
+      ungKy: picked && (sinhThe || khacThe) ? { so: picked.tienThien, quai: picked.name, cat: khacThe <= sinhThe } : null,
+    };
   }
   return reading;
 }
