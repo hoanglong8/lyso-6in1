@@ -24,7 +24,7 @@ apps/web                Next.js (App Router), deploy Vercel
 packages/calendar-vn    Lõi lịch: âm lịch UTC+7, can chi, tiết khí, múi giờ lịch sử, giờ mặt trời thực
 packages/engine-bazi    Bát tự: tàng can, thập thần, nạp âm, trường sinh, khởi vận, đại vận, lưu niên
 packages/engine-tuvi    Tử vi: phái Việt (Thiên Lương), Nam phái, Trung Châu, Bắc phái (phi hóa); vận hạn năm xem
-packages/engine-kinhdich  Kinh dịch: 64 quẻ, gieo xu, Mai Hoa, Lục hào nạp giáp (Bát cung, thế ứng, lục thân, lục thú, phục thần)
+packages/engine-kinhdich  Kinh dịch: 64 quẻ, gieo xu, Mai Hoa, Lục hào nạp giáp (Bát cung, thế ứng, lục thân, lục thú, phục thần), vượng suy theo tháng–ngày, ám động, biến hào, tam hợp cục, Mai Hoa nâng cao
 packages/engine-lucnham   Đại Lục Nhâm: thiên địa bàn, tứ khóa, tam truyền (Cửu tông môn), 12 thiên tướng, độn can
 packages/engine-kymon     Kỳ môn độn giáp: chuyển bàn; định cục Sách bổ, Trí nhuận, Mão sơn
 packages/engine-thaiat    Thái ất thần số: tứ kế, Thái ất cung, Văn xương, Thủy kích, chủ/khách/định toán, ngũ tướng
@@ -63,7 +63,7 @@ docs/                   Sổ quyết định trường phái
 
 - Tử vi: Mệnh (chính tinh, độ sáng, vô chính diệu mượn Thiên Di, Tuần/Triệt), tam phương tứ chính, tứ hóa, Thân, cục–mệnh, 5 cung chính, đại/tiểu hạn.
 - Bát tự: vượng suy nhật chủ theo 4 tiêu chí được lệnh, đắc địa, được sinh, được trợ (theo *Tôi học đoán mệnh*), hỷ/kỵ, thập thần, đại vận và lưu niên.
-- Kinh dịch: quẻ chủ/hỗ/biến, hào động, Mai Hoa thể–dụng, Lục hào dụng thần theo việc hỏi. Thoán từ Hán Việt (Chu Dịch, phạm vi công cộng) đối chiếu sách: 61/64 quẻ khớp nguyên văn, 3 quẻ khác dị bản.
+- Kinh dịch: quẻ chủ/hỗ/biến, hào động, Mai Hoa thể–dụng, Lục hào dụng thần theo việc hỏi. Thoán từ Hán Việt (Chu Dịch, phạm vi công cộng) đối chiếu sách: 61/64 quẻ khớp nguyên văn, 3 quẻ khác dị bản. Có lời hào và ý nghĩa 384 hào (phần ý nghĩa tự viết).
 - Đại Lục Nhâm, Kỳ môn, Thái ất: luận theo luật cơ bản và cách cục thông dụng (sinh khắc tam truyền, thập can khắc ứng, ngũ bất ngộ thời, tam tài số); **chưa có sách chuyên đề trong kho để đối chiếu**, mỗi bài ghi rõ điều này.
 - Sách tham khảo là sách có bản quyền, chỉ dùng để đối chiếu, không đưa vào repo; văn tự trong app là viết riêng.
 

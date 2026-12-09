@@ -175,7 +175,7 @@ function KinhDich({ snap }: { snap: CalendarSnapshot }) {
         : useManual
           ? { method: "xu", note: "Kết quả gieo xu tự nhập, từ hào 1 lên.", values: manual }
           : coins;
-  const r: Reading | null = cast ? interpret(cast, snap.ganzhi.day) : null;
+  const r: Reading | null = cast ? interpret(cast, snap.ganzhi.day, snap.ganzhi.monthBazi) : null;
 
   return (
     <div className="space-y-4">

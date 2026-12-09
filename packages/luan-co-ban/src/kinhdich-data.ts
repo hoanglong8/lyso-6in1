@@ -98,3 +98,9 @@ export const DUNG_THAN: Record<string, { lucThan: string; y: string }> = {
 };
 
 export const NGUON_KINHDICH = "Giải nghĩa 64 quẻ Kinh dịch (đối chiếu Thoán từ); nguyên văn Chu Dịch thuộc phạm vi công cộng";
+
+/** Nguồn đối chiếu quy tắc Lục hào và Mai Hoa; nội dung do người soạn tự viết lại, không trích lời giải */
+export const NGUON_LUC_HAO = [
+  "Tăng San Bốc Dịch (Dã Hạc Lão Nhân; Vĩnh Cao dịch, NXB Văn hóa – Thông tin): đối chiếu quy tắc vượng suy theo mùa, nguyệt phá, nhật xung, ám động, hóa tấn/thoái/hồi đầu sinh khắc/mộ/tuyệt, lục xung–lục hợp, tam hợp cục (đọc phần đầu sách; nội dung tự viết lại)",
+  "Mai Hoa Dịch Số (Thiệu Ung): quy tắc thể–dụng, hỗ quái, biến quái, ứng kỳ theo số tiên thiên — viết theo cách luận thông dụng; bản scan trong kho tài liệu không đọc được chữ nên chưa đối chiếu từng câu",
+];

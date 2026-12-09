@@ -68,7 +68,7 @@ export function buildContext(r: LuanGiaiRequest): string {
       return baziText(buildBazi(s, r.gender!, { luuNienYears: [year - 1, year, year + 1] }));
     case "kinhdich": {
       const cast = { method: r.cast!.method, note: String(r.cast!.note ?? "").slice(0, 300), values: r.cast!.values };
-      return kinhdichText(interpret(cast, s.ganzhi.day));
+      return kinhdichText(interpret(cast, s.ganzhi.day, s.ganzhi.monthBazi));
     }
     case "lucnham":
       return lucnhamText(buildLucNhamFromSnapshot(s, r.lucnham));
