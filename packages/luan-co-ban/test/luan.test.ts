@@ -163,6 +163,9 @@ describe("giờ sinh phạm trong luận Tử vi", () => {
     expect(m).toBeDefined();
     expect(m!.items.length).toBeGreaterThan(1);
     expect(out.nguon.some((n) => n.includes("giờ sinh phạm"))).toBe(true);
+  });
+});
+
 describe("384 hào", () => {
   it("đủ 64 quẻ × 6 hào, lời hào và ý nghĩa không rỗng, tone hợp lệ", async () => {
     const { HAO } = await import("../src/kinhdich-hao");
