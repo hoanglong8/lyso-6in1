@@ -92,3 +92,12 @@ Thầy thẩm định ký vào cột "Duyệt" trước khi mở beta (Cổng 2)
   sách không được dùng (agent chỉ nhận danh sách câu đã tách). Mỗi bản ghi lưu `tanSuat` (‰ trên 1000 lá số); câu >4% là
   phổ quát, mục phổ quát hiện tối đa 12 câu hiếm nhất. Dữ liệu phú ~600 KB trong chunk luận (gzip ~134 KB) — có thể tách
   lazy-load sau nếu cần.
+
+## Ghi chú giờ sinh phạm (12/2026)
+
+- Tục xem giờ sinh của trẻ nhỏ, tính theo ngày giờ sinh âm lịch và giới tính: Kim Xà Thiết Tỏa, Bàng giờ, Quan Sát, Tướng Quân, Diêm Vương, Dạ Đề. Không phải kết luận y khoa; luận chỉ nêu theo tục và nhắc xét cùng Mệnh, Phúc Đức.
+- Nguồn là ba bài tổng hợp trên web (tuancaopro.com, vanhoatamlinh.com, tuvi.cohoc.net), chưa đối chiếu sách. Cần thầy duyệt trước khi coi là chuẩn.
+- Kim Xà Thiết Tỏa: đặt năm Tý tại Tuất, đếm thuận đến năm sinh; từ đó gọi tháng Giêng, đếm nghịch đến tháng sinh; gọi mồng 1, đếm thuận đến ngày sinh; gọi giờ Tý, đếm nghịch đến giờ sinh. Nam gặp Thìn/Tuất là phạm, Sửu/Mùi là bàng giờ; nữ ngược lại. Bài cohoc.net chép tháng đếm thuận, lệch với hai bài kia; ví dụ mẫu (nam Giáp Tý, tháng 6, ngày 24, giờ Tý → Thìn, phạm) chỉ đúng khi tháng đếm nghịch, nên theo bản nghịch và có test.
+- Quan Sát: tháng Giêng giờ Tỵ rồi lùi dần (tháng 2 Thìn, 3 Mão, ... tháng 12 Ngọ). Bài cohoc.net chép tiến dần (Tỵ, Ngọ, Mùi...), lệch với hai bài còn lại; theo bản lùi.
+- Theo mùa (tháng 1–3 Xuân, 4–6 Hạ, 7–9 Thu, 10–12 Đông): Diêm Vương Xuân Sửu/Mùi, Hạ Thìn/Tuất, Thu Tý/Ngọ, Đông Mão/Dậu; Dạ Đề Xuân Ngọ, Hạ Dậu, Thu Tý, Đông Mão; Tướng Quân Xuân Thìn/Tuất/Dậu, Hạ Tý/Mão/Mùi, Thu Dần/Ngọ/Sửu, Đông Thân/Tỵ/Hợi. Ba bài khớp nhau.
+- Tháng nhuận tính như tháng thường (các bài không nói rõ). Chưa có các giờ khác (Bách Nhật, Đoản Mệnh, Thiên Điếu, kỵ cha mẹ...) vì chưa tìm được bảng tính đáng tin.

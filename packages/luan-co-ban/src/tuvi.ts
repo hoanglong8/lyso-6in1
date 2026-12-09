@@ -1,5 +1,5 @@
 import { CHI } from "@lyso/calendar-vn";
-import type { TuViChart, TuViPalace, TuViStar } from "@lyso/engine-tuvi";
+import { gioPham, yearChiOf, type GioPhamTen, type TuViChart, type TuViPalace, type TuViStar } from "@lyso/engine-tuvi";
 import { CANH_BAO_CHUNG, type LuanCoBan, type Phan, type Y } from "./types";
 import { CAT_TINH, CHINH_TINH, CUNG_Y, NGUON_TUVI, PHU_TINH, SAT_TINH } from "./tuvi-data";
 import { luanVideoBac, luanVideoNam, NGUON_VIDEO_BAC, NGUON_VIDEO_NAM } from "./tuvi-video";
@@ -89,6 +89,43 @@ function nhomLai(phan: Phan[], vanTitle: string): Phan[] {
  * Luận Tử vi. Câu phú (dữ liệu lớn, ~600 KB) không nhập tĩnh ở đây để trang tải nhanh: bên gọi nạp
  * `@lyso/luan-co-ban/phu` khi cần rồi truyền kết quả `luanPhuAll(c)` vào `extra.phu`.
  */
+
+const NGUON_GIO_PHAM = "Tục xem giờ sinh phạm (Kim Xà Thiết Tỏa, Quan Sát, Tướng Quân, Diêm Vương, Dạ Đề): đối chiếu ba bài tổng hợp trên web (tuancaopro.com, vanhoatamlinh.com, tuvi.cohoc.net), chưa đối chiếu sách; riêng bảng Quan Sát có bài chép khác thứ tự tháng, bản này theo hai bài khớp nhau và ví dụ mẫu";
+
+const GIO_PHAM_Y: Record<GioPhamTen, { text: string; tone: Y["tone"] }> = {
+  "Kim Xà Thiết Tỏa": { text: "Phạm Kim Xà Thiết Tỏa, loại giờ sinh phạm nặng nhất theo tục xưa: trẻ hay ốm yếu, khó nuôi, tục cho rằng cần qua khoảng 12 đến 13 tuổi mới yên tâm. Đây là quan niệm dân gian, không phải kết luận về sức khỏe; nên xét cùng cung Mệnh, Phúc Đức và chăm sóc y tế bình thường.", tone: "xau" },
+  "Bàng giờ": { text: "Dính bàng giờ (gần giống Kim Xà Thiết Tỏa nhưng nhẹ hơn): theo tục, trẻ hay đau ốm nhưng vẫn nuôi được.", tone: "xau" },
+  "Quan Sát": { text: "Phạm giờ Quan Sát: tục cho rằng trẻ dễ đau yếu, khi lớn tính ngang ngạnh, gan góc; cùng với Kim Xà là hai giờ bị coi nặng nhất.", tone: "xau" },
+  "Tướng Quân": { text: "Phạm giờ Tướng Quân: tục cho rằng trẻ hay quấy khóc, hay ốm vặt, mức nhẹ, không đáng lo nhiều.", tone: "trung" },
+  "Diêm Vương": { text: "Phạm giờ Diêm Vương: tục cho rằng trẻ hay giật mình, hốt hoảng, thần kinh nhạy; cần giữ nếp sinh hoạt yên ổn.", tone: "xau" },
+  "Dạ Đề": { text: "Phạm giờ Dạ Đề: tục cho rằng trẻ hay khóc đêm, khó ngủ; mức nhẹ.", tone: "trung" },
+};
+
+/** Phần luận giờ sinh phạm; trả null nếu chưa biết giờ sinh */
+function luanGioPham(c: TuViChart): Phan | null {
+  if (!c.timeKnown) return null;
+  const r = gioPham({ yearChi: yearChiOf(c.lunar.year), month: c.lunar.month, day: c.lunar.day, hourChi: c.hourChi, gender: c.gender });
+  const items: Y[] = [];
+  const can = `giờ ${CHI[r.hourChi]}, ngày ${c.lunar.day} tháng ${c.lunar.month}${c.lunar.leap ? " (nhuận, tính như tháng thường)" : ""} âm lịch, mùa ${r.mua}, ${c.gender === "nam" ? "nam" : "nữ"}`;
+  if (!r.hits.length) {
+    items.push({ text: "Giờ sinh không phạm Kim Xà Thiết Tỏa, Bàng giờ, Quan Sát, Tướng Quân, Diêm Vương hay Dạ Đề.", tone: "tot", canCu: can });
+  } else {
+    for (const h of r.hits) items.push({ ...GIO_PHAM_Y[h.ten], canCu: h.canCu });
+    const menh = c.palaces.find((p) => p.chi === c.menhChi);
+    const phuc = c.palaces.find((p) => p.name === "Phúc Đức");
+    const dem = (p?: TuViPalace) => (p ? p.majorStars.filter((s) => s.brightness && SANG.has(s.brightness)).length - p.majorStars.filter((s) => s.brightness && TOI.has(s.brightness)).length : 0);
+    const diem = dem(menh) + dem(phuc);
+    if (menh && phuc && (menh.majorStars.length || phuc.majorStars.length))
+      items.push({
+        text: diem > 0 ? "Chính tinh ở Mệnh và Phúc Đức phần nhiều sáng sủa: theo tục, giờ phạm được giảm nhẹ đáng kể." : diem < 0 ? "Chính tinh ở Mệnh và Phúc Đức phần nhiều hãm: theo tục, giờ phạm càng đáng để ý." : "Mệnh và Phúc Đức sáng tối lẫn lộn: giờ phạm không được giảm nhẹ rõ ràng.",
+        tone: diem > 0 ? "tot" : diem < 0 ? "xau" : "trung",
+        canCu: "so sánh số chính tinh sáng và hãm ở Mệnh, Phúc Đức",
+      });
+  }
+  items.push({ text: "Đây là tục xem giờ sinh của trẻ nhỏ trong Tử vi dân gian, tính theo ngày giờ sinh âm lịch; không thay cho khám và chăm sóc y tế." });
+  return { title: "Giờ sinh phạm", items };
+}
+
 export function luanTuVi(c: TuViChart, extra?: { phu?: Phan[]; nguonPhu?: string }): LuanCoBan {
   const menh = at(c, c.menhChi);
   const than = at(c, c.thanChi);
@@ -156,6 +193,8 @@ export function luanTuVi(c: TuViChart, extra?: { phu?: Phan[]; nguonPhu?: string
     nen.push({ text: rel[0]!, canCu: `${c.cuc}, bản mệnh ${c.banMenh}`, tone: rel[1] as Y["tone"] });
   }
   phan.push({ title: "Thân, cục và bản mệnh", items: nen });
+  const gp = luanGioPham(c);
+  if (gp) phan.push(gp);
 
   // 5. Các cung chính
   const cung: Y[] = [];
@@ -189,7 +228,7 @@ export function luanTuVi(c: TuViChart, extra?: { phu?: Phan[]; nguonPhu?: string
   }
 
   // 7. Kinh nghiệm luận theo phái (rút từ video, tách riêng khỏi phần đối chiếu sách)
-  const nguon = [NGUON_TUVI];
+  const nguon = [NGUON_TUVI, ...(gp ? [NGUON_GIO_PHAM] : [])];
   const canhBaoVideo: string[] = [];
   if (c.config.school === "vn-thien-luong") {
     phan.push(

@@ -156,3 +156,51 @@ describe("Vận hạn mở rộng (phái Việt, theo Tử Vi Học Quán)", () 
     expect(new Set(v.nguyetHan).size).toBe(12);
   });
 });
+
+describe("Giờ sinh phạm", () => {
+  it("ví dụ trong bài: nam Giáp Tý, tháng 6, ngày 24, giờ Tý phạm Kim Xà Thiết Tỏa (cung Thìn)", async () => {
+    const { gioPham, yearChiOf } = await import("../src");
+    expect(yearChiOf(1984)).toBe(0);
+    const r = gioPham({ yearChi: 0, month: 6, day: 24, hourChi: 0, gender: "nam" });
+    expect(r.kimXaChi).toBe(4);
+    expect(r.hits.map((h) => h.ten)).toContain("Kim Xà Thiết Tỏa");
+    expect(gioPham({ yearChi: 0, month: 6, day: 24, hourChi: 0, gender: "nu" }).hits.map((h) => h.ten)).toContain("Bàng giờ");
+  });
+
+  it("bé trai sinh năm Tý, tháng Giêng, mồng 1, giờ Tý: mọi cung đều Tuất, phạm", async () => {
+    const { gioPham } = await import("../src");
+    const r = gioPham({ yearChi: 0, month: 1, day: 1, hourChi: 0, gender: "nam" });
+    expect(r.kimXaChi).toBe(10);
+    expect(r.hits.some((h) => h.ten === "Kim Xà Thiết Tỏa")).toBe(true);
+  });
+
+  it("Quan Sát: tháng Giêng giờ Tỵ, tháng 2 giờ Thìn, tháng 12 giờ Ngọ", async () => {
+    const { gioPham } = await import("../src");
+    const q = (m: number, h: number) => gioPham({ yearChi: 2, month: m, day: 10, hourChi: h, gender: "nam" }).hits.some((x) => x.ten === "Quan Sát");
+    expect(q(1, 5)).toBe(true);
+    expect(q(2, 4)).toBe(true);
+    expect(q(12, 6)).toBe(true);
+    expect(q(1, 4)).toBe(false);
+  });
+
+  it("Diêm Vương, Dạ Đề, Tướng Quân theo mùa", async () => {
+    const { gioPham } = await import("../src");
+    const names = (m: number, h: number) => gioPham({ yearChi: 2, month: m, day: 10, hourChi: h, gender: "nam" }).hits.map((x) => x.ten);
+    expect(names(2, 1)).toContain("Diêm Vương"); // Xuân giờ Sửu
+    expect(names(5, 10)).toContain("Diêm Vương"); // Hạ giờ Tuất
+    expect(names(7, 0)).toEqual(expect.arrayContaining(["Diêm Vương", "Dạ Đề"])); // Thu giờ Tý
+    expect(names(11, 3)).toEqual(expect.arrayContaining(["Diêm Vương", "Dạ Đề"])); // Đông giờ Mão
+    expect(names(2, 4)).toContain("Tướng Quân"); // Xuân giờ Thìn
+    expect(names(10, 11)).toContain("Tướng Quân"); // Đông giờ Hợi
+  });
+
+  it("mỗi chi giờ phạm tối đa vài loại, kết quả luôn xác định và Kim Xà nằm trong 12 chi", async () => {
+    const { gioPham } = await import("../src");
+    for (let y = 0; y < 12; y++) for (let m = 1; m <= 12; m++) for (let d = 1; d <= 30; d += 7) for (let h = 0; h < 12; h++) {
+      const r = gioPham({ yearChi: y, month: m, day: d, hourChi: h, gender: h % 2 ? "nam" : "nu" });
+      expect(r.kimXaChi).toBeGreaterThanOrEqual(0);
+      expect(r.kimXaChi).toBeLessThan(12);
+      expect(r.hits.filter((x) => x.ten === "Kim Xà Thiết Tỏa" || x.ten === "Bàng giờ").length).toBeLessThanOrEqual(1);
+    }
+  });
+});

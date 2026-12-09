@@ -154,3 +154,14 @@ describe("Phú nạp riêng", () => {
     expect(luanTuVi(c, { phu: luanPhuAll(c), nguonPhu: NGUON_PHU }).phan.some((p) => p.title.startsWith("Phú"))).toBe(true);
   });
 });
+
+describe("giờ sinh phạm trong luận Tử vi", () => {
+  it("có mục Giờ sinh phạm khi biết giờ sinh", () => {
+    const snap = buildSnapshot({ date: { y: 1990, m: 5, d: 15 }, calendar: "solar", time: { h: 9, mi: 30 }, place: { name: "Hà Nội", lat: 21.0285, lon: 105.8542 } });
+    const out = luanTuVi(buildTuVi(snap, "nam"));
+    const m = out.phan.find((p) => p.title === "Giờ sinh phạm");
+    expect(m).toBeDefined();
+    expect(m!.items.length).toBeGreaterThan(1);
+    expect(out.nguon.some((n) => n.includes("giờ sinh phạm"))).toBe(true);
+  });
+});
