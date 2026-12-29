@@ -187,3 +187,35 @@ describe("384 hào", () => {
     expect(hao.items[0]!.text).toContain("Kháng long hữu hối");
   });
 });
+
+describe("bảng hóa khí và tượng 18 sao", () => {
+  it("đủ 14 chính tinh và 4 sao Tả Hữu Xương Khúc, trường nào cũng có chữ", async () => {
+    const { TUONG_SAO } = await import("../src/tuvi-tuong");
+    expect(Object.keys(TUONG_SAO).length).toBe(18);
+    expect(Object.values(TUONG_SAO).filter((t) => t.he === "Tử Vi").length).toBe(6);
+    expect(Object.values(TUONG_SAO).filter((t) => t.he === "Thiên Phủ").length).toBe(8);
+    expect(Object.values(TUONG_SAO).filter((t) => t.he === "Tả Hữu Xương Khúc").length).toBe(4);
+    for (const t of Object.values(TUONG_SAO)) for (const v of [t.hoaKhi, t.hoaKhiHan, t.nghia, t.doVat, t.diaDiem]) expect(v.length).toBeGreaterThan(0);
+  });
+
+  it("hóa khí khớp dữ liệu chính tinh sẵn có (hoặc nằm trong dị bản ghi chú)", async () => {
+    const { TUONG_SAO } = await import("../src/tuvi-tuong");
+    const { CHINH_TINH } = await import("../src/tuvi-data");
+    for (const [name, c] of Object.entries(CHINH_TINH)) {
+      const t = TUONG_SAO[name]!;
+      expect(t, name).toBeDefined();
+      const cu = c.hoaKhi.toLowerCase();
+      const ok = cu.startsWith(t.hoaKhi.toLowerCase()) || (t.hoaKhiKhac ?? "").toLowerCase().includes(cu.split(" ")[0]!);
+      expect(ok, `${name}: ${c.hoaKhi} / ${t.hoaKhi}`).toBe(true);
+    }
+  });
+
+  it("luận Tử vi có mục hóa khí và tượng ở Mệnh, kèm nguồn", () => {
+    const snap = buildSnapshot({ date: { y: 1990, m: 5, d: 15 }, calendar: "solar", time: { h: 9, mi: 30 }, place: { name: "Hà Nội", lat: 21.0285, lon: 105.8542 } });
+    const out = luanTuVi(buildTuVi(snap, "nu"));
+    const m = out.phan.find((p) => p.title.startsWith("Hóa khí và tượng"));
+    expect(m).toBeDefined();
+    expect(m!.items[0]!.text).toContain("hóa khí");
+    expect(out.nguon.some((n) => n.includes("Thái Ninh"))).toBe(true);
+  });
+});
