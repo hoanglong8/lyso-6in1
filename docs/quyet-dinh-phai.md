@@ -110,3 +110,10 @@ Thầy thẩm định ký vào cột "Duyệt" trước khi mở beta (Cổng 2)
 - Mai Hoa nâng cao: vượng suy của Thể theo mùa; đếm quái sinh/khắc Thể trong Dụng, Hỗ (hạ, thượng) và Biến; ứng kỳ lấy số tiên thiên của quái sinh hoặc khắc Thể. Đây là phần cần thầy duyệt vì chưa đối chiếu được với chính văn Mai Hoa Dịch Số.
 - 384 hào: lời hào phiên âm theo cách đọc phổ biến (một số chữ có dị bản đọc, ví dụ hích hích/hách hách, tị/mũi); đối chiếu bằng bigram với hai sách trên cho thấy 371/384 hào khớp từ 70% trở lên, 13 hào còn lại khác vì chữ đọc khác hoặc lỗi chữ của PDF. Ý nghĩa và mức cát/hung (tốt, trung, xấu) là phần tự viết của người soạn, cần thầy duyệt.
 - Dụng Cửu (Càn) và Dụng Lục (Khôn) khi sáu hào cùng động chưa đưa vào.
+
+## Ghi chú hóa khí và tượng 18 chính tinh (12/2026)
+
+- Dữ liệu chép từ ảnh bảng "Bảng hóa khí và tượng của 18 chính tinh" (Tử Vi Thái Ninh, chia sẻ miễn phí): hóa khí, ý nghĩa, tượng đồ vật, tượng địa điểm cho 14 chính tinh và Tả Phù, Hữu Bật, Văn Xương, Văn Khúc. Dấu * trong bảng (tượng suy từ nghĩa của sao) được giữ lại thành cờ `doVatSuy`/`diaDiemSuy`.
+- Bảng ghi nguồn gốc là ba sách: *Phi Tinh Cao Giai Thực Lệ Thiên* (quyển A, tr. 280–281), *Tứ Hóa Tử Vi Đẩu Số Mệnh Lý Học* (tr. 28–52), *Phi Tinh Tử Vi Đẩu Số – Thập Nhị Cung Lục Thất Nhị Tượng*. Cả ba không có trong Drive. Bản dịch máy *Phi tinh tử vi đẩu số* (Lương Nhược Du, nhập môn) có trong Drive; đối chiếu các sao đọc được khớp bảng ở Tử Vi, Thiên Cơ, Thiên Đồng (Phúc), Liêm Trinh (Tù), Thiên Tướng (Ấn); Thiên Phủ và Thất Sát trong sách không nêu hóa khí.
+- Hai chỗ khác dữ liệu sẵn có: Thiên Phủ (bảng ghi Hiền, dữ liệu cũ ghi Lệnh) và Thất Sát (bảng ghi Uy, nói có sách ghi Sát; dữ liệu cũ ghi Tướng). Cả hai giá trị đều giữ trong dữ liệu, bảng là giá trị chính; test kiểm hai bản không mâu thuẫn ngoài hai trường hợp này.
+- Đây là bảng của một tác giả hiện đại; app dùng như từ khóa tượng nghĩa, có ghi nguồn. Nếu cần công bố rộng, nên xin phép hoặc diễn đạt lại.

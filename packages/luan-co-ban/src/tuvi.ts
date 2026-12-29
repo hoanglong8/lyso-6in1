@@ -2,6 +2,7 @@ import { CHI } from "@lyso/calendar-vn";
 import { gioPham, yearChiOf, type GioPhamTen, type TuViChart, type TuViPalace, type TuViStar } from "@lyso/engine-tuvi";
 import { CANH_BAO_CHUNG, type LuanCoBan, type Phan, type Y } from "./types";
 import { CAT_TINH, CHINH_TINH, CUNG_Y, NGUON_TUVI, PHU_TINH, SAT_TINH } from "./tuvi-data";
+import { NGUON_TUONG_SAO, TUONG_SAO } from "./tuvi-tuong";
 import { luanVideoBac, luanVideoNam, NGUON_VIDEO_BAC, NGUON_VIDEO_NAM } from "./tuvi-video";
 import { luanVideoNam2, NGUON_VIDEO_HQ, NGUON_VIDEO_LQL } from "./tuvi-video2";
 import { luanVideoNam3, NGUON_VIDEO_DP, NGUON_VIDEO_PT } from "./tuvi-video3";
@@ -90,6 +91,22 @@ function nhomLai(phan: Phan[], vanTitle: string): Phan[] {
  * `@lyso/luan-co-ban/phu` khi cần rồi truyền kết quả `luanPhuAll(c)` vào `extra.phu`.
  */
 
+/** Hóa khí và tượng của các sao chính (và Tả Hữu Xương Khúc) tại một cung */
+function luanTuong(c: TuViChart, chi: number, where: string): Y[] {
+  const p = at(c, chi);
+  const out: Y[] = [];
+  for (const st of [...p.majorStars, ...p.minorStars]) {
+    const t = TUONG_SAO[st.name];
+    if (!t) continue;
+    const khac = t.hoaKhiKhac ? ` (cũng có sách ghi ${t.hoaKhiKhac})` : "";
+    out.push({
+      text: `${st.name}: hóa khí ${t.hoaKhi} ${t.hoaKhiHan}${khac}, nghĩa là ${t.nghia.toLowerCase()}. Tượng đồ vật: ${t.doVat.toLowerCase()}${t.doVatSuy ? " (suy từ nghĩa của sao)" : ""}. Tượng địa điểm: ${t.diaDiem.toLowerCase()}${t.diaDiemSuy ? " (suy từ nghĩa của sao)" : ""}.`,
+      canCu: `${st.name} ở ${where}, hệ ${t.he}`,
+    });
+  }
+  return out;
+}
+
 const NGUON_GIO_PHAM = "Tục xem giờ sinh phạm (Kim Xà Thiết Tỏa, Quan Sát, Tướng Quân, Diêm Vương, Dạ Đề): đối chiếu ba bài tổng hợp trên web (tuancaopro.com, vanhoatamlinh.com, tuvi.cohoc.net), chưa đối chiếu sách; riêng bảng Quan Sát có bài chép khác thứ tự tháng, bản này theo hai bài khớp nhau và ví dụ mẫu";
 
 const GIO_PHAM_Y: Record<GioPhamTen, { text: string; tone: Y["tone"] }> = {
@@ -145,6 +162,9 @@ export function luanTuVi(c: TuViChart, extra?: { phu?: Phan[]; nguonPhu?: string
   if (menh.tuan || menh.triet)
     menhItems.push({ text: "Mệnh gặp Tuần/Triệt: thuở nhỏ hoặc giai đoạn đầu dễ gặp cản trở, cái tốt và cái xấu đều bị giảm bớt; thường thuận hơn về sau.", canCu: `${menh.tuan ? "Tuần" : ""}${menh.triet ? " Triệt" : ""} ở Mệnh` });
   phan.push({ title: "Mệnh — tính cách và năng lực gốc", items: menhItems });
+  const tuong = luanTuong(c, c.menhChi, "Mệnh");
+  if (!menh.majorStars.length) tuong.push(...luanTuong(c, c.menhChi + 6, "Thiên Di (chiếu về Mệnh)"));
+  if (tuong.length) phan.push({ title: "Hóa khí và tượng của các sao ở Mệnh", items: tuong });
 
   // 2. Tam phương tứ chính
   const tp = [c.menhChi, c.menhChi + 4, c.menhChi + 8, c.menhChi + 6].map((x) => at(c, x));
@@ -228,7 +248,7 @@ export function luanTuVi(c: TuViChart, extra?: { phu?: Phan[]; nguonPhu?: string
   }
 
   // 7. Kinh nghiệm luận theo phái (rút từ video, tách riêng khỏi phần đối chiếu sách)
-  const nguon = [NGUON_TUVI, ...(gp ? [NGUON_GIO_PHAM] : [])];
+  const nguon = [NGUON_TUVI, NGUON_TUONG_SAO, ...(gp ? [NGUON_GIO_PHAM] : [])];
   const canhBaoVideo: string[] = [];
   if (c.config.school === "vn-thien-luong") {
     phan.push(
